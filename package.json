@@ -1,0 +1,35 @@
+{
+  "name": "hacs-retro-music-card",
+  "version": "1.0.0",
+  "description": "Retro Music Card for Home Assistant (HACS) — Pure SVG/CSS Vinyl Turntable & Retro Cassette media_player custom card with live progress, auto light/dark themes, and 320x480 compact display support.",
+  "type": "module",
+  "main": "retro-music-card.js",
+  "author": "srsergi0",
+  "homepage": "https://github.com/srsergi0/hacs-retro-music-card#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/srsergi0/hacs-retro-music-card.git"
+  },
+  "bugs": {
+    "url": "https://github.com/srsergi0/hacs-retro-music-card/issues"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "keywords": [
+    "home-assistant",
+    "hacs",
+    "lovelace",
+    "custom-card",
+    "media-player",
+    "spotify",
+    "turntable",
+    "vinyl",
+    "cassette",
+    "retro",
+    "music-player",
+    "raspberry-pi",
+    "sections"
+  ],
+  "license": "MIT"
+}

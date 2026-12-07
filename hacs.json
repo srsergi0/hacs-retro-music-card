@@ -1,0 +1,7 @@
+{
+  "name": "Retro Music Card",
+  "render_readme": true,
+  "filename": "retro-music-card.js",
+  "content_in_root": true,
+  "homeassistant": "2024.10.0"
+}
