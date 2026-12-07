@@ -1,6 +1,6 @@
 {
   "name": "hacs-retro-music-card",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Retro Music Card for Home Assistant (HACS) — Pure SVG/CSS Vinyl Turntable & Retro Cassette media_player custom card with live progress, auto light/dark themes, and 320x480 compact display support.",
   "type": "module",
   "main": "retro-music-card.js",

@@ -38,7 +38,8 @@ Crafted entirely in **pure SVG & CSS** — with **zero external bundles** and **
   - **Retro Cassette (`cassette`):** classic cassette shell with Phillips corner screws, vintage Hi-Fi printed label (`SIDE A · C-90`) showing album art, track title, artist, and active speaker, smoked glass window with **two synchronized rotating reels**, **physically accurate magnetic tape packs** whose radii conserve tape area as the track progresses, taut magnetic tape ribbon across guide rollers, and a lower capstan/pressure-pad bridge.
 - **Real-Time Playback Progress:** extrapolates smooth live playback position every second from `media_position`, `media_duration`, and `media_position_updated_at`, with interactive click-to-seek when supported.
 - **Automatic Day / Night Theme Adaptation:** inherits native Home Assistant theme variables (`--ha-card-background`, `--primary-color`, `--primary-text-color`, etc.) and reacts instantly to `hass.themes.darkMode` (ideal for `sun.sun` auto day/night dashboards).
-- **Native Visual Editor (`getConfigForm`):** switch between **Turntable** and **Cassette** with one click right inside Home Assistant's **Edit Mode**, no YAML required.
+- **Two Layouts (`full` & `slim`):** use the full showcase deck (`layout: full`) for dedicated music views, or the ultra-compact **80px horizontal bar** (`layout: slim`) with miniature spinning vinyl/tonearm or miniature animated cassette reels + inline progress — ideal for dashboards, sidebars, and multi-card 3.5" layouts.
+- **Native Visual Editor (`getConfigForm`):** switch between **Turntable / Cassette** and **Full / Slim** with one click right inside Home Assistant's **Edit Mode**, no YAML required.
 - **Dynamic Theme Automation (`theme_entity`):** optionally bind an `input_select`, `select`, or `input_text` entity to switch themes from automations, physical buttons, or scripts.
 - **Display-Only Mode (`display_only` / `hide_controls`):** designed for non-touch wall screens and Raspberry Pi 3.5" (`320×480` @ `0.75` scale) with zero scroll and zero clipping.
 - **Home Assistant Sections View Ready:** implements `getGridOptions()` (`columns: 12`, `rows: "auto"`), `getCardSize()`, and `getStubConfig()`.
@@ -48,6 +49,12 @@ Crafted entirely in **pure SVG & CSS** — with **zero external bundles** and **
 ## Light & Dark Themes
 
 ![Retro Music Card — Turntable and Cassette in Light and Dark Home Assistant Themes](./assets/themes-light-dark.png)
+
+## Slim Horizontal Layout (`layout: slim`)
+
+Perfect for compact dashboard rows, sidebars, or pairing alongside 3D printer / smart-home status cards — keeping the spinning vinyl + animated tonearm and dual cassette reels alive in ~80px height:
+
+![Retro Music Card — Slim Horizontal Layout for Turntable and Cassette](./assets/slim-showcase.png)
 
 ## Compact 3.5" Display (320×480) Ready
 
@@ -91,6 +98,7 @@ All options can be configured directly from Home Assistant's **Visual Card Edito
 |---|---|---|---|
 | `entity` | `string` | **Required** | Any `media_player` entity (e.g. `media_player.spotify_sr_sergio`). |
 | `theme` | `string` | `turntable` | Visual theme: `turntable` (vinyl) or `cassette` (retro tape). Selectable in Edit Mode. |
+| `layout` | `string` | `full` | Card layout: `full` (full retro deck) or `slim` (compact horizontal bar with miniature animated turntable/cassette). Selectable in Edit Mode. |
 | `theme_entity` | `string` | — | Optional `input_select`, `select`, or `input_text` entity to switch themes dynamically via HA/automations (supports `turntable`, `cassette`, `tocadiscos`, `vinilo`, `casete`, `tape`). |
 | `display_only` | `boolean` | `false` | Read-only display mode for non-touch screens (hides playback controls and disables seek). |
 | `hide_controls` | `boolean` | `false` | Hides previous / play-pause / next buttons and disables progress bar seek. |
@@ -120,6 +128,19 @@ theme: turntable
 type: custom:retro-music-card
 entity: media_player.spotify_sr_sergio
 theme: cassette
+```
+
+### Slim Horizontal Bar (`layout: slim`)
+
+```yaml
+type: custom:retro-music-card
+entity: media_player.spotify_sr_sergio
+theme: turntable
+layout: slim
+theme_entity: input_select.raspi_music_theme
+display_only: true
+grid_options:
+  columns: 12
 ```
 
 ### Compact 3.5" Non-Touch Display (`320×480`, `sections` view)
@@ -153,7 +174,8 @@ grid_options:
 
 ### Características clave
 - **Dos temas retro vectoriales:** **Tocadiscos (`turntable`)** con vinilo giratorio, microsurcos, brillo especular, carátula centrada y brazo animado; y **Cassette retro (`cassette`)** con carretes sincronizados, cinta magnética cuyo grosor refleja el progreso real y etiqueta Hi-Fi.
-- **Cambio de modo desde el modo edición:** elige entre **Tocadiscos (Vinilo)** y **Cassette retro** en un clic desde el editor visual nativo de Home Assistant (o de forma dinámica mediante `theme_entity`).
+- **Dos diseños (`full` y `slim`):** vista completa de tocadiscos/cassette o barra horizontal compacta **Slim** (~80 px) con vinilo y brazo en miniatura o mini cassette con carretes y progreso en línea.
+- **Cambio de modo desde el modo edición:** elige entre **Tocadiscos / Cassette** y **Full / Slim** en un clic desde el editor visual nativo de Home Assistant (o de forma dinámica mediante `theme_entity`).
 - **Progreso en tiempo real:** calculado con `media_position`, `media_duration` y `media_position_updated_at`.
 - **Tema claro y oscuro automático:** se adapta al instante a `hass.themes.darkMode` (ideal para cambios automáticos día/noche con `sun.sun`).
 - **Lista para pantallas 3.5" (`320×480`):** usa `display_only: true` y `grid_options: { columns: 12 }` para encajar sin scroll ni recortes junto a la cabecera y alertas en vistas `sections`.

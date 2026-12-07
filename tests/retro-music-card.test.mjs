@@ -5,8 +5,11 @@ import {
   CARD_VERSION,
   REEL_MIN_RADIUS,
   REEL_MAX_RADIUS,
+  SLIM_REEL_MIN_RADIUS,
+  SLIM_REEL_MAX_RADIUS,
   RetroMusicCard,
   normalizeTheme,
+  normalizeLayout,
   resolveTheme,
   computePlaybackProgress,
   formatDuration,
@@ -112,6 +115,15 @@ test("computeCassetteRadii conserves total tape pack cross-sectional area", () =
   assert.ok(Math.abs(areaStart - areaEnd) < 1.5);
 });
 
+test("normalizeLayout supports full, slim, and aliases", () => {
+  assert.equal(normalizeLayout("full"), "full");
+  assert.equal(normalizeLayout("slim"), "slim");
+  assert.equal(normalizeLayout("SLIM"), "slim");
+  assert.equal(normalizeLayout("mini"), "slim");
+  assert.equal(normalizeLayout("bar"), "slim");
+  assert.equal(normalizeLayout(undefined), "full");
+});
+
 test("computeTonearmAngle parks at 0deg when not playing and sweeps across vinyl grooves when playing", () => {
   assert.equal(computeTonearmAngle("paused", 0.5), 0);
   assert.equal(computeTonearmAngle("idle", 0.5), 0);
@@ -120,6 +132,14 @@ test("computeTonearmAngle parks at 0deg when not playing and sweeps across vinyl
   const endAngle = computeTonearmAngle("playing", 1);
   assert.ok(startAngle >= 28 && startAngle <= 30);
   assert.ok(endAngle > startAngle && endAngle <= 45);
+
+  const slimStart = computeTonearmAngle("playing", 0, "slim");
+  const slimEnd = computeTonearmAngle("playing", 1, "slim");
+  assert.ok(slimStart >= 22 && slimStart <= 25);
+  assert.ok(slimEnd > slimStart && slimEnd <= 36);
+
+  const slimRadii = computeCassetteRadii(0.5, SLIM_REEL_MIN_RADIUS, SLIM_REEL_MAX_RADIUS);
+  assert.equal(slimRadii.left, slimRadii.right);
 });
 
 test("getStubConfig selects an active media_player and defaults theme switching to edit mode", () => {
@@ -146,9 +166,16 @@ test("getConfigForm exposes visual theme switcher in edit mode and validates con
     themeField?.selector?.select?.options?.map((o) => o.value),
     ["turntable", "cassette"]
   );
+  const layoutField = form.schema.find((f) => f.name === "layout");
+  assert.equal(layoutField?.selector?.select?.mode, "list");
+  assert.deepEqual(
+    layoutField?.selector?.select?.options?.map((o) => o.value),
+    ["full", "slim"]
+  );
   assert.throws(() => form.assertConfig({}));
   assert.throws(() => form.assertConfig({ entity: "media_player.test", theme: "invalid" }));
-  assert.doesNotThrow(() => form.assertConfig({ entity: "media_player.test", theme: "cassette" }));
+  assert.throws(() => form.assertConfig({ entity: "media_player.test", layout: "huge" }));
+  assert.doesNotThrow(() => form.assertConfig({ entity: "media_player.test", theme: "cassette", layout: "slim" }));
   assert.equal(form.computeLabel({ name: "theme" }), "Tema visual");
 });
 

@@ -11,10 +11,11 @@
  * zero emoji glyphs.
  */
 
-export const CARD_VERSION = "1.0.0";
+export const CARD_VERSION = "1.1.0";
 export const CARD_TAG = "retro-music-card";
 
 const VALID_THEMES = ["turntable", "cassette"];
+const VALID_LAYOUTS = ["full", "slim"];
 
 const THEME_ALIASES = {
   turntable: "turntable",
@@ -37,9 +38,22 @@ export const FEATURE_PREVIOUS_TRACK = 16;
 export const FEATURE_NEXT_TRACK = 32;
 export const FEATURE_PLAY = 16384;
 
-// Cassette reel physical radii inside the SVG viewBox (360x226)
+// Cassette reel physical radii inside the SVG viewBox (full: 360x236, slim: 108x76)
 export const REEL_MIN_RADIUS = 18.5;
 export const REEL_MAX_RADIUS = 43.5;
+export const SLIM_REEL_MIN_RADIUS = 7.4;
+export const SLIM_REEL_MAX_RADIUS = 15.6;
+
+/**
+ * Normalize a layout string to "full" | "slim".
+ */
+export function normalizeLayout(value) {
+  if (typeof value !== "string") return "full";
+  const key = value.trim().toLowerCase();
+  if (VALID_LAYOUTS.includes(key)) return key;
+  if (key === "compact" || key === "mini" || key === "bar") return "slim";
+  return "full";
+}
 
 /**
  * Normalize a theme string or alias to "turntable" | "cassette" | null.
@@ -138,9 +152,12 @@ export function computeCassetteRadii(progress, minR = REEL_MIN_RADIUS, maxR = RE
  * Rest position: 0deg (parked on armrest cradle).
  * Playing position: sweeps smoothly from 29deg (outer groove) to 43deg (inner groove).
  */
-export function computeTonearmAngle(state, progress) {
+export function computeTonearmAngle(state, progress, layout = "full") {
   if (state !== "playing") return 0;
   const p = Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : 0;
+  if (layout === "slim") {
+    return Number((23 + p * 11).toFixed(2));
+  }
   return Number((29 + p * 14).toFixed(2));
 }
 
@@ -423,6 +440,207 @@ ha-card {
 .rmc-shell[data-state="playing"] .rmc-reel-left,
 .rmc-shell[data-state="playing"] .rmc-reel-right {
   animation-play-state: running;
+}
+
+/* Slim layout animations & structure */
+.rmc-slim-vinyl-spin {
+  transform-box: view-box;
+  transform-origin: 36px 38px;
+  animation: rmc-spin 9.5s linear infinite;
+  animation-play-state: paused;
+}
+
+.rmc-shell[data-state="playing"] .rmc-slim-vinyl-spin {
+  animation-play-state: running;
+}
+
+.rmc-slim-tonearm-pivot {
+  transform-box: view-box;
+  transform-origin: 74px 16px;
+  transition: transform 0.8s cubic-bezier(0.34, 1.12, 0.64, 1);
+}
+
+.rmc-slim-reel-left {
+  transform-box: view-box;
+  transform-origin: 34px 46px;
+  animation: rmc-spin 3.8s linear infinite;
+  animation-play-state: paused;
+}
+
+.rmc-slim-reel-right {
+  transform-box: view-box;
+  transform-origin: 74px 46px;
+  animation: rmc-spin 3.8s linear infinite;
+  animation-play-state: paused;
+}
+
+.rmc-shell[data-state="playing"] .rmc-slim-reel-left,
+.rmc-shell[data-state="playing"] .rmc-slim-reel-right {
+  animation-play-state: running;
+}
+
+.rmc-shell.slim {
+  padding: 9px 12px;
+  gap: 7px;
+}
+
+.rmc-shell.slim.compact {
+  padding: 7px 10px;
+  gap: 5px;
+}
+
+.rmc-slim-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.rmc-slim-deck {
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: linear-gradient(155deg, var(--rmc-stage-bg-1) 0%, var(--rmc-stage-bg-2) 100%);
+  border: 1px solid var(--rmc-stage-border);
+  box-shadow: var(--rmc-stage-shadow);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rmc-slim-deck.turntable {
+  width: 72px;
+  height: 62px;
+}
+
+.rmc-slim-deck.cassette {
+  width: 86px;
+  height: 62px;
+}
+
+.rmc-slim-deck svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.rmc-slim-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rmc-slim-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rmc-slim-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.01em;
+  color: var(--primary-text-color);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.rmc-slim-status {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+.rmc-slim-sub {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--secondary-text-color);
+  min-width: 0;
+}
+
+.rmc-slim-sub-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.rmc-slim-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  color: var(--secondary-text-color);
+  max-width: 45%;
+}
+
+.rmc-slim-source ha-icon {
+  --mdc-icon-size: 13px;
+  color: var(--rmc-accent);
+  flex-shrink: 0;
+}
+
+.rmc-slim-progress {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 2px;
+}
+
+.rmc-slim-progress .rmc-progress-track {
+  flex: 1;
+  height: 4px;
+}
+
+.rmc-slim-progress .rmc-progress-fill::after {
+  width: 8px;
+  height: 8px;
+  right: -3.5px;
+}
+
+.rmc-slim-time {
+  font-size: 10.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--secondary-text-color);
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.rmc-slim-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.rmc-slim-controls .rmc-ctrl-btn {
+  width: 28px;
+  height: 28px;
+}
+
+.rmc-slim-controls .rmc-ctrl-btn ha-icon {
+  --mdc-icon-size: 16px;
+}
+
+.rmc-slim-controls .rmc-ctrl-btn.primary {
+  width: 34px;
+  height: 34px;
+}
+
+.rmc-slim-controls .rmc-ctrl-btn.primary ha-icon {
+  --mdc-icon-size: 19px;
 }
 
 /* Status LED on turntable deck */
@@ -1107,6 +1325,175 @@ function renderCassetteSvg(uid) {
   </svg>`;
 }
 
+function renderSlimTurntableSvg(uid) {
+  const grooves = [29, 26.2, 23.4, 20.6, 17.8]
+    .map((r, i) => `<circle cx="36" cy="38" r="${r}" fill="none" stroke="${i % 2 === 0 ? "#ffffff" : "#9ca3af"}" stroke-width="0.45" stroke-opacity="${i % 2 === 0 ? 0.2 : 0.12}"/>`)
+    .join("");
+
+  return `
+  <svg viewBox="0 0 88 76" role="img" aria-label="Mini Turntable">
+    <defs>
+      <radialGradient id="${uid}-sp" cx="40%" cy="35%" r="65%">
+        <stop offset="0%" stop-color="var(--rmc-metal-1)"/>
+        <stop offset="72%" stop-color="var(--rmc-metal-2)"/>
+        <stop offset="100%" stop-color="var(--rmc-metal-3)"/>
+      </radialGradient>
+      <radialGradient id="${uid}-sv" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#1a1c22"/>
+        <stop offset="60%" stop-color="#0e1014"/>
+        <stop offset="100%" stop-color="#08090c"/>
+      </radialGradient>
+      <linearGradient id="${uid}-ss" x1="15%" y1="10%" x2="85%" y2="90%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+        <stop offset="40%" stop-color="#ffffff" stop-opacity="0"/>
+        <stop offset="50%" stop-color="#ffffff" stop-opacity="0.24"/>
+        <stop offset="60%" stop-color="#ffffff" stop-opacity="0"/>
+        <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+      </linearGradient>
+      <radialGradient id="${uid}-sfb" cx="35%" cy="30%" r="72%">
+        <stop offset="0%" stop-color="var(--rmc-accent)"/>
+        <stop offset="100%" stop-color="#2b2f3a"/>
+      </radialGradient>
+      <clipPath id="${uid}-slc">
+        <circle cx="36" cy="38" r="14.2"/>
+      </clipPath>
+    </defs>
+
+    <!-- Status LED -->
+    <circle class="rmc-led" data-ref="led" cx="8" cy="67" r="2.2" fill="#6b7280"/>
+    <circle data-ref="led-halo" cx="8" cy="67" r="4.6" fill="var(--rmc-accent)" opacity="0"/>
+
+    <!-- Platter rim -->
+    <circle cx="36" cy="38" r="33" fill="url(#${uid}-sp)" stroke="var(--rmc-metal-3)" stroke-width="0.7"/>
+    <circle cx="36" cy="38" r="31.3" fill="#0c0e12"/>
+
+    <!-- Rotating vinyl + album art -->
+    <g class="rmc-slim-vinyl-spin">
+      <circle cx="36" cy="38" r="30.6" fill="url(#${uid}-sv)"/>
+      ${grooves}
+      <g data-ref="label-fallback">
+        <circle cx="36" cy="38" r="14.2" fill="url(#${uid}-sfb)"/>
+        <circle cx="36" cy="38" r="12" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="0.6"/>
+      </g>
+      <image data-ref="vinyl-art" x="21.8" y="23.8" width="28.4" height="28.4"
+             clip-path="url(#${uid}-slc)" preserveAspectRatio="xMidYMid slice" style="display:none"/>
+      <circle cx="36" cy="38" r="14.2" fill="none" stroke="rgba(0,0,0,0.45)" stroke-width="0.8"/>
+      <circle cx="36" cy="38" r="2.8" fill="url(#${uid}-sp)" stroke="rgba(0,0,0,0.45)" stroke-width="0.5"/>
+      <circle cx="36" cy="38" r="1.1" fill="#111318"/>
+    </g>
+
+    <!-- Stationary sheen -->
+    <circle cx="36" cy="38" r="30.5" fill="url(#${uid}-ss)" pointer-events="none"/>
+
+    <!-- Armrest dot & gimbal -->
+    <circle cx="72" cy="56" r="2.4" fill="var(--rmc-metal-dark)" stroke="var(--rmc-metal-2)" stroke-width="0.6"/>
+    <circle cx="74" cy="16" r="8.2" fill="url(#${uid}-sp)" stroke="var(--rmc-metal-3)" stroke-width="0.7"/>
+    <circle cx="74" cy="16" r="5.6" fill="#1e222b"/>
+
+    <!-- Miniature animated tonearm -->
+    <g class="rmc-slim-tonearm-pivot" data-ref="tonearm">
+      <rect x="71.4" y="5.5" width="5.2" height="6.2" rx="1.2" fill="#232732" stroke="var(--rmc-metal-1)" stroke-width="0.6"/>
+      <path d="M 74 11.5 L 74 42 C 74 47 72.5 50 71.2 53.5" fill="none" stroke="var(--rmc-metal-1)" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="74" cy="16" r="3" fill="#262b36" stroke="var(--rmc-metal-1)" stroke-width="0.8"/>
+      <g transform="translate(70.8, 55) rotate(16)">
+        <rect x="-2.4" y="-1.5" width="4.8" height="8.5" rx="1.1" fill="#181b22" stroke="var(--rmc-metal-2)" stroke-width="0.6"/>
+        <rect x="-1.4" y="3.5" width="2.8" height="2.8" rx="0.5" fill="var(--rmc-accent)"/>
+        <rect x="-0.7" y="6.3" width="1.4" height="1.8" rx="0.4" fill="#eab308"/>
+      </g>
+    </g>
+  </svg>`;
+}
+
+function renderSlimCassetteSvg(uid) {
+  const renderMiniReel = (cx, cy, cls) => {
+    const teeth = [];
+    for (let i = 0; i < 6; i++) {
+      teeth.push(
+        `<rect x="${cx - 0.7}" y="${cy - 4.8}" width="1.4" height="2" rx="0.4" fill="var(--rmc-window-bg)" transform="rotate(${i * 60} ${cx} ${cy})"/>`
+      );
+    }
+    return `
+      <g class="${cls}">
+        <circle cx="${cx}" cy="${cy}" r="7.2" fill="var(--rmc-reel-hub)" stroke="var(--rmc-reel-hub-stroke)" stroke-width="0.6"/>
+        <circle cx="${cx}" cy="${cy}" r="4.6" fill="var(--rmc-window-bg)"/>
+        <circle cx="${cx}" cy="${cy}" r="4.8" fill="none" stroke="var(--rmc-reel-hub)" stroke-width="0.8"/>
+        ${teeth.join("")}
+        <circle cx="${cx}" cy="${cy}" r="2.6" fill="var(--rmc-window-bg)"/>
+      </g>`;
+  };
+
+  return `
+  <svg viewBox="0 0 108 76" role="img" aria-label="Mini Cassette">
+    <defs>
+      <linearGradient id="${uid}-cs" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="var(--rmc-cassette-shell-1)"/>
+        <stop offset="100%" stop-color="var(--rmc-cassette-shell-2)"/>
+      </linearGradient>
+      <linearGradient id="${uid}-cb" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="var(--rmc-cassette-bridge-1)"/>
+        <stop offset="100%" stop-color="var(--rmc-cassette-bridge-2)"/>
+      </linearGradient>
+      <radialGradient id="${uid}-ct" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#40281c"/>
+        <stop offset="65%" stop-color="#2b1911"/>
+        <stop offset="100%" stop-color="#1c100b"/>
+      </radialGradient>
+      <clipPath id="${uid}-cwin">
+        <rect x="15" y="34" width="78" height="24" rx="4.5"/>
+      </clipPath>
+      <clipPath id="${uid}-cart">
+        <rect x="13" y="11" width="18" height="18" rx="2.5"/>
+      </clipPath>
+    </defs>
+
+    <!-- Cassette shell -->
+    <rect x="3" y="4" width="102" height="68" rx="8" fill="url(#${uid}-cs)" stroke="var(--rmc-cassette-edge)" stroke-width="1"/>
+    <circle cx="8" cy="9" r="1.7" fill="var(--rmc-cassette-screw-2)"/>
+    <circle cx="100" cy="9" r="1.7" fill="var(--rmc-cassette-screw-2)"/>
+    <circle cx="8" cy="67" r="1.7" fill="var(--rmc-cassette-screw-2)"/>
+    <circle cx="100" cy="67" r="1.7" fill="var(--rmc-cassette-screw-2)"/>
+
+    <!-- Upper mini label -->
+    <rect x="10" y="9" width="88" height="22" rx="3" fill="var(--rmc-cassette-label-bg)" stroke="var(--rmc-cassette-label-rule)" stroke-width="0.6"/>
+    <rect x="10" y="27.2" width="88" height="2.4" fill="var(--rmc-accent)" opacity="0.9"/>
+    <rect x="10" y="29.6" width="88" height="1.1" fill="#d97706" opacity="0.72"/>
+
+    <g data-ref="cassette-art-fallback">
+      <rect x="13" y="11" width="18" height="18" rx="2.5" fill="var(--rmc-accent)" opacity="0.18" stroke="var(--rmc-accent)" stroke-width="0.7"/>
+      <circle cx="22" cy="20" r="5" fill="none" stroke="var(--rmc-accent)" stroke-width="1.2"/>
+      <circle cx="22" cy="20" r="1.7" fill="var(--rmc-accent)"/>
+    </g>
+    <image data-ref="cassette-art" x="13" y="11" width="18" height="18"
+           clip-path="url(#${uid}-cart)" preserveAspectRatio="xMidYMid slice" style="display:none"/>
+    <rect x="13" y="11" width="18" height="18" rx="2.5" fill="none" stroke="rgba(0,0,0,0.16)" stroke-width="0.5"/>
+
+    <rect x="35" y="12.5" width="11" height="7" rx="1.6" fill="var(--rmc-cassette-label-ink)"/>
+    <text x="40.5" y="17.8" text-anchor="middle" font-size="5" font-weight="800" fill="var(--rmc-cassette-label-bg)" font-family="system-ui, sans-serif">A</text>
+    <text x="50" y="17.8" font-size="4.8" font-weight="700" letter-spacing="0.5" fill="var(--rmc-cassette-label-sub)" font-family="ui-monospace, monospace">HI-FI · C-90</text>
+    <line x1="35" y1="23.5" x2="93" y2="23.5" stroke="var(--rmc-cassette-label-rule)" stroke-width="0.6"/>
+
+    <!-- Smoked tape window -->
+    <rect x="14" y="33" width="80" height="26" rx="5" fill="#0d0f14" stroke="var(--rmc-cassette-edge)" stroke-width="0.8"/>
+    <g clip-path="url(#${uid}-cwin)">
+      <rect x="15" y="34" width="78" height="24" fill="var(--rmc-window-bg)"/>
+      <circle data-ref="tape-left" cx="34" cy="46" r="13.2" fill="url(#${uid}-ct)" stroke="#5b3928" stroke-width="0.7"/>
+      <circle data-ref="tape-right" cx="74" cy="46" r="9.5" fill="url(#${uid}-ct)" stroke="#5b3928" stroke-width="0.7"/>
+      <path data-ref="tape-ribbon" d="M 34 57 L 46 56 L 62 56 L 74 54" fill="none" stroke="#6f4632" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="46" cy="54.8" r="1.4" fill="#6b7280"/>
+      <circle cx="62" cy="54.8" r="1.4" fill="#6b7280"/>
+      ${renderMiniReel(34, 46, "rmc-slim-reel-left")}
+      ${renderMiniReel(74, 46, "rmc-slim-reel-right")}
+    </g>
+
+    <!-- Bottom capstan bridge -->
+    <path d="M 22 72 L 27 61.5 L 81 61.5 L 86 72 Z" fill="url(#${uid}-cb)" stroke="var(--rmc-cassette-edge)" stroke-width="0.8"/>
+    <circle cx="34" cy="67" r="2.4" fill="#13161d"/>
+    <circle cx="74" cy="67" r="2.4" fill="#13161d"/>
+    <rect x="46" y="65" width="16" height="4.5" rx="1.2" fill="#14161c"/>
+    <rect x="51" y="66" width="6" height="2.5" rx="0.6" fill="#c28e5c"/>
+  </svg>`;
+}
+
 const ICON_TURNTABLE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <circle cx="10.5" cy="12" r="7.5"/>
   <circle cx="10.5" cy="12" r="2.2"/>
@@ -1188,6 +1575,18 @@ export class RetroMusicCard extends BaseElement {
           },
         },
         {
+          name: "layout",
+          selector: {
+            select: {
+              mode: "list",
+              options: [
+                { value: "full", label: "Completo (Full)" },
+                { value: "slim", label: "Compacto horizontal (Slim)" },
+              ],
+            },
+          },
+        },
+        {
           type: "grid",
           schema: [
             { name: "display_only", selector: { boolean: {} } },
@@ -1220,11 +1619,15 @@ export class RetroMusicCard extends BaseElement {
         if (config.theme && !normalizeTheme(config.theme)) {
           throw new Error("El tema debe ser 'turntable' o 'cassette'.");
         }
+        if (config.layout && !VALID_LAYOUTS.includes(String(config.layout).trim().toLowerCase())) {
+          throw new Error("El diseño debe ser 'full' o 'slim'.");
+        }
       },
       computeLabel: (schema) => {
         const labels = {
           entity: "Reproductor (media_player)",
           theme: "Tema visual",
+          layout: "Diseño de la tarjeta",
           theme_entity: "Entidad para tema dinámico (opcional)",
           display_only: "Modo solo pantalla (sin controles táctiles)",
           hide_controls: "Ocultar botones de reproducción",
@@ -1260,6 +1663,7 @@ export class RetroMusicCard extends BaseElement {
     this._config = {
       entity: config.entity,
       theme: normalizeTheme(config.theme) || "turntable",
+      layout: normalizeLayout(config.layout),
       theme_entity: config.theme_entity || null,
       display_only: displayOnly,
       hide_controls: hideControls,
@@ -1307,6 +1711,7 @@ export class RetroMusicCard extends BaseElement {
 
   getCardSize() {
     if (!this._config) return 6;
+    if (this._config.layout === "slim") return 2;
     if (this._config.compact) return this._config.hide_controls ? 5 : 6;
     return this._config.hide_controls ? 6 : 7;
   }
@@ -1345,8 +1750,10 @@ export class RetroMusicCard extends BaseElement {
   _ensureDom() {
     if (!this._config || !this.shadowRoot) return;
     const theme = this._getActiveTheme();
+    const layout = this._config.layout;
     const structureKey = [
       theme,
+      layout,
       this._config.show_theme_selector ? "1" : "0",
       this._config.hide_controls ? "1" : "0",
       this._config.show_progress ? "1" : "0",
@@ -1359,7 +1766,6 @@ export class RetroMusicCard extends BaseElement {
     this._lastArtUrl = null;
 
     const strings = getLocaleStrings(this._hass);
-    const stageSvg = theme === "cassette" ? renderCassetteSvg(this._uid) : renderTurntableSvg(this._uid);
     const topbarHtml = this._config.show_theme_selector
       ? `<div class="rmc-topbar">
           <span class="rmc-topbar-label">${escapeHtml(theme === "cassette" ? strings.cassette : strings.turntable)}</span>
@@ -1369,6 +1775,70 @@ export class RetroMusicCard extends BaseElement {
           </div>
         </div>`
       : "";
+
+    if (layout === "slim") {
+      const miniSvg = theme === "cassette" ? renderSlimCassetteSvg(this._uid) : renderSlimTurntableSvg(this._uid);
+      const slimProgressHtml = this._config.show_progress
+        ? `<div class="rmc-slim-progress" data-ref="progress-wrap">
+            <span class="rmc-slim-time" data-ref="time-elapsed">0:00</span>
+            <div class="rmc-progress-track" data-ref="progress-track" role="progressbar" aria-label="${escapeHtml(strings.seek)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="rmc-progress-fill" data-ref="progress-fill"></div>
+            </div>
+            <span class="rmc-slim-time" data-ref="time-duration">0:00</span>
+          </div>`
+        : "";
+      const slimControlsHtml = !this._config.hide_controls
+        ? `<div class="rmc-slim-controls" data-ref="controls">
+            <button type="button" class="rmc-ctrl-btn" data-action="previous" aria-label="${escapeHtml(strings.previous)}">
+              <ha-icon icon="mdi:skip-previous"></ha-icon>
+            </button>
+            <button type="button" class="rmc-ctrl-btn primary" data-action="play_pause" aria-label="${escapeHtml(strings.playPause)}">
+              <ha-icon data-ref="play-icon" icon="mdi:play"></ha-icon>
+            </button>
+            <button type="button" class="rmc-ctrl-btn" data-action="next" aria-label="${escapeHtml(strings.next)}">
+              <ha-icon icon="mdi:skip-next"></ha-icon>
+            </button>
+          </div>`
+        : "";
+
+      this.shadowRoot.innerHTML = `
+        <style>${STYLES}</style>
+        <ha-card>
+          <div class="rmc-shell slim ${this._config.compact ? "compact" : ""}" data-ref="shell" data-mode="${this._isDarkMode() ? "dark" : "light"}" data-state="idle">
+            ${topbarHtml}
+            <div class="rmc-slim-row">
+              <div class="rmc-slim-deck ${theme}">
+                ${miniSvg}
+              </div>
+              <div class="rmc-slim-body">
+                <div class="rmc-slim-head">
+                  <div class="rmc-slim-title" data-ref="title"></div>
+                  <div class="rmc-slim-status">
+                    <span class="rmc-eq rmc-hidden" data-ref="eq" aria-hidden="true"><span></span><span></span><span></span></span>
+                    <span data-ref="state-icon-wrap" aria-hidden="true">${ICON_IDLE}</span>
+                  </div>
+                </div>
+                <div class="rmc-slim-sub" data-ref="slim-sub">
+                  <span class="rmc-slim-sub-text" data-ref="subtitle"></span>
+                  <span class="rmc-dot rmc-hidden" data-ref="slim-src-dot">·</span>
+                  <span class="rmc-slim-source rmc-hidden" data-ref="source-badge">
+                    <ha-icon icon="mdi:speaker"></ha-icon>
+                    <span class="rmc-source-text" data-ref="source-text"></span>
+                  </span>
+                </div>
+                ${slimProgressHtml}
+              </div>
+              ${slimControlsHtml}
+            </div>
+          </div>
+        </ha-card>
+      `;
+
+      this._bindEvents();
+      return;
+    }
+
+    const stageSvg = theme === "cassette" ? renderCassetteSvg(this._uid) : renderTurntableSvg(this._uid);
 
     const progressHtml = this._config.show_progress
       ? `<div class="rmc-progress-wrap" data-ref="progress-wrap">
@@ -1570,14 +2040,16 @@ export class RetroMusicCard extends BaseElement {
 
     const subtitleEl = this._ref("subtitle");
     if (subtitleEl) {
+      const isSlim = this._config.layout === "slim";
       const parts = [];
       if (artistText) {
         parts.push(`<span class="rmc-artist">${escapeHtml(artistText)}</span>`);
       }
-      if (albumText && albumText.toLowerCase() !== titleText.toLowerCase()) {
+      const includeAlbum = albumText && (!isSlim || !sourceText || !artistText);
+      if (includeAlbum && albumText.toLowerCase() !== titleText.toLowerCase()) {
         if (parts.length > 0) parts.push(`<span class="rmc-dot">·</span>`);
         parts.push(`<span class="rmc-album">${escapeHtml(albumText)}</span>`);
-      } else if (albumText && !artistText) {
+      } else if (includeAlbum && !artistText) {
         parts.push(`<span class="rmc-album">${escapeHtml(albumText)}</span>`);
       }
       subtitleEl.innerHTML = parts.join("");
@@ -1588,11 +2060,16 @@ export class RetroMusicCard extends BaseElement {
     const sourceBadge = this._ref("source-badge");
     const sourceTextEl = this._ref("source-text");
     const footerEl = this._ref("footer");
+    const slimSrcDot = this._ref("slim-src-dot");
     if (sourceBadge && sourceTextEl) {
       const showSrc = Boolean(sourceText);
       sourceBadge.classList.toggle("rmc-hidden", !showSrc);
       sourceTextEl.textContent = sourceText;
       if (footerEl) footerEl.classList.toggle("centered", !showSrc);
+      if (slimSrcDot) {
+        const hasSub = Boolean(artistText || (albumText && albumText.toLowerCase() !== titleText.toLowerCase()));
+        slimSrcDot.classList.toggle("rmc-hidden", !(showSrc && hasSub));
+      }
     }
 
     const eqEl = this._ref("eq");
@@ -1729,9 +2206,10 @@ export class RetroMusicCard extends BaseElement {
     }
 
     // Update turntable tonearm angle smoothly along the vinyl grooves
+    const isSlim = this._config.layout === "slim";
     const tonearm = this._ref("tonearm");
     if (tonearm) {
-      const angle = computeTonearmAngle(rawState, progress);
+      const angle = computeTonearmAngle(rawState, progress, this._config.layout);
       tonearm.style.transform = `rotate(${angle}deg)`;
     }
 
@@ -1740,19 +2218,23 @@ export class RetroMusicCard extends BaseElement {
     const tapeRight = this._ref("tape-right");
     if (tapeLeft && tapeRight) {
       const effectiveProgress = hasDuration ? progress : rawState === "playing" ? 0.35 : 0.25;
-      const { left, right } = computeCassetteRadii(effectiveProgress);
+      const minR = isSlim ? SLIM_REEL_MIN_RADIUS : REEL_MIN_RADIUS;
+      const maxR = isSlim ? SLIM_REEL_MAX_RADIUS : REEL_MAX_RADIUS;
+      const { left, right } = computeCassetteRadii(effectiveProgress, minR, maxR);
       tapeLeft.setAttribute("r", String(left));
       tapeRight.setAttribute("r", String(right));
 
-      const leftRing = this._ref("tape-left-ring");
-      const rightRing = this._ref("tape-right-ring");
-      if (leftRing) leftRing.setAttribute("r", String(Math.max(REEL_MIN_RADIUS + 2, left * 0.78).toFixed(1)));
-      if (rightRing) rightRing.setAttribute("r", String(Math.max(REEL_MIN_RADIUS + 2, right * 0.78).toFixed(1)));
+      if (!isSlim) {
+        const leftRing = this._ref("tape-left-ring");
+        const rightRing = this._ref("tape-right-ring");
+        if (leftRing) leftRing.setAttribute("r", String(Math.max(REEL_MIN_RADIUS + 2, left * 0.78).toFixed(1)));
+        if (rightRing) rightRing.setAttribute("r", String(Math.max(REEL_MIN_RADIUS + 2, right * 0.78).toFixed(1)));
+      }
 
       // Keep the visible tape ribbon tangent to the bottom of both spools
-      const leftY = Math.min(164, 134 + left * 0.86).toFixed(1);
-      const rightY = Math.min(164, 134 + right * 0.86).toFixed(1);
-      const d = `M 106 ${leftY} L 144 161 L 216 161 L 254 ${rightY}`;
+      const d = isSlim
+        ? `M 34 ${Math.min(57.5, 46 + left * 0.82).toFixed(1)} L 46 56 L 62 56 L 74 ${Math.min(57.5, 46 + right * 0.82).toFixed(1)}`
+        : `M 106 ${Math.min(164, 134 + left * 0.86).toFixed(1)} L 144 161 L 216 161 L 254 ${Math.min(164, 134 + right * 0.86).toFixed(1)}`;
       const ribbon = this._ref("tape-ribbon");
       const ribbonSheen = this._ref("tape-ribbon-sheen");
       if (ribbon) ribbon.setAttribute("d", d);
